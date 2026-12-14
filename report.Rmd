@@ -1,0 +1,271 @@
+---
+title: "Gender, Educational Attainment, and Reasons for Not Having Children"
+subtitle: "BIOSTAT 702 Final Project"
+author: "Sia Gbondo-Tugbawa"
+date: "December 14, 2026"
+output:
+  word_document:
+    toc: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE
+)
+
+library(dplyr)
+library(gtsummary)
+library(flextable)
+
+source("CODE.R")
+
+# Create outcome labels for the report tables
+pew_cleaning4 <- pew_cleaning4 %>%
+  mutate(
+    career_label = factor(
+      career_major,
+      levels = c(1, 0),
+      labels = c("Major reason", "Not a major reason")
+    )
+  )
+```
+
+
+# 1. Study Overview / Introduction
+
+## 1.1 Background / Study Population
+
+My first semester in graduate school has made me reflect on how far I've come compared to previous generations of women in my family. I often think about how I am my grandmothers' wildest dreams, as they were not afforded the opportunity to attend high school, let alone college. By my age, they were already having children. Reflecting on these differences and through discussions with my friends and roommates, I've become interested in understanding people's reasons for not having children and what factors they consider important when making that decision.
+
+More specifically, I wanted to explore whether there were differences by gender and educational attainment when considering career and personal interests as a reason for not having children. I hypothesized that the gender difference in citing career and personal interests as a major reason for not having children would become more pronounced as educational attainment increased, with women being more likely to cite this reason than men. Considering the time and commitment required to pursue higher education and establish a career, navigating these aspirations alongside the expectations of motherhood may be challenging.
+
+After compiling a list of potential topics for this final project, the Pew Research Center's report on adults without children caught my attention because it aligned with my research interests. In its 2024 report, the Pew Research Center found that 51% of adults ages 18–39 who were unlikely to have children cited career or other interests as a major reason, compared to 27% of adults ages 40–49 (Pew Research Center, 2024). This finding made me interested in exploring whether similar differences existed across gender and educational attainment. The dataset used for this analysis was the Pew Research Center's American Trends Panel, Wave 147. This analysis focused on adults between the ages of 18 and 49 who have never had children and are unlikely to have children in the future. The final analytical sample consisted of 741 participants.
+
+## 1.2 Study Aims / Objectives
+
+**Aim 1:** To examine the association between gender and citing career and personal interests as a major reason for not having children.
+
+**Aim 2:** To determine whether this association differs across educational attainment levels and whether it persists after accounting for educational attainment.
+
+# 2. Statistical Methods
+
+## 2.1 Descriptive Statistics
+
+Since all three variables were categorical, I summarized them using frequencies and percentages. I constructed a two-way contingency table to examine the distribution of respondents who cited career and personal interests as a major reason for not having children by gender. I then stratified the contingency tables by educational attainment to examine whether this association differed across levels of education. The outcome variable was recoded into two categories. Respondents who cited career and personal interests as a major reason were coded as 1, while those who cited it as a minor reason or not a reason were coded as 0. Educational attainment was categorized as college graduate or higher, some college, and high school or less.
+
+## 2.2 Analysis Plan for Aim 1
+
+I used Pearson's chi-square test of independence to determine whether a statistically significant association existed between gender and citing career and personal interests as a major reason for not having children. This test compares the observed frequencies to the expected frequencies under the assumption of independence.
+
+I also performed a simple logistic regression to estimate the direction and magnitude of the association using an odds ratio. Gender was the predictor variable, and citing career and personal interests as a major reason for not having children was the binary outcome variable. Men served as the reference group. The odds ratio was also calculated directly from the contingency table for comparison with the logistic regression estimate. A 95% confidence interval was calculated, and statistical significance was assessed at the 0.05 significance level.
+
+## 2.3 Analysis Plan for Aim 2
+
+A separate odds ratio and 95% confidence interval were calculated for each educational attainment level to examine the magnitude and direction of the association within each level of education.
+
+I performed the Cochran–Mantel–Haenszel (CMH) test to determine whether the association between gender and citing career and personal interests as a major reason for not having children persisted after accounting for educational attainment. The Breslow–Day test was performed to determine whether there was statistically significant evidence that the odds ratios differed across educational attainment levels.
+
+The Breslow–Day test was particularly important because my original hypothesis focused on effect modification by educational attainment. If there was insufficient evidence that the odds ratios differed across educational attainment levels, a common odds ratio and its 95% confidence interval would be reported. Otherwise, the individual odds ratios would be emphasized. Statistical significance was assessed at the 0.05 significance level.
+
+## 2.4 Assumptions
+
+**Aim 1**
+
+Pearson's chi-square test assumes independence of observations, categorical variables with mutually exclusive categories, and sufficiently large expected cell counts. I examined the expected cell counts to ensure that they were all at least five. If this assumption had not been satisfied, Fisher's exact test would have been considered as an alternative.
+
+Simple logistic regression assumes a binary outcome and independence of observations. Since gender was a binary predictor, the linearity of log-odds assumption did not require a separate assessment. Both outcome categories were represented within each gender group, indicating no complete separation.
+
+**Aim 2**
+
+The CMH and Breslow–Day tests assume independence of observations within and across educational attainment levels and sufficiently large expected cell counts. I examined the expected cell counts within each stratified contingency table to assess whether they were adequate. Additionally, the interpretation of a common odds ratio assumes homogeneity of the underlying odds ratios across educational attainment levels. This was assessed using the Breslow–Day test.
+
+For both aims, independence of observations was assumed. All analyses were conducted without survey weights, which limits the generalizability of the findings to the broader population.
+
+## 2.5 Missing Data
+
+Two respondents who refused to answer the question regarding career and personal interests were excluded from the analysis. There was insufficient information to determine whether these respondents had systematically different reasons for not having children.
+
+Additionally, 27 respondents classified under the "Other" gender category were excluded because the scope of this analysis focused specifically on comparing men and women. These exclusions resulted in a final analytical sample of 741 participants. No missing values remained in the three variables of interest.
+
+# 3. Results
+
+## 3.1 Descriptive Statistics of the Sample
+
+```{r table1, echo=FALSE}
+# Table 1: Characteristics of the analytical sample
+# Based on Section 3 of CODE.R:
+# Descriptive statistics of the analytical sample
+table1 <- pew_cleaning4 %>%
+  select(gender_label, career_label, education_label) %>%
+  tbl_summary(
+    label = list(
+      gender_label ~ "Gender",
+      career_label ~ "Career and personal interests",
+      education_label ~ "Educational attainment"
+    ),
+    type = everything() ~ "categorical",
+    statistic = everything() ~ "{n} ({p}%)",
+    digits = everything() ~ c(0, 1),
+    missing = "no"
+  ) %>%
+  modify_header(label ~ "**Characteristic**") %>%
+  bold_labels() %>%
+  as_flex_table() %>%
+  set_caption("Table 1. Characteristics of the analytical sample") %>%
+  autofit() %>%
+  paginate(init = TRUE, hdr_ftr = TRUE)
+
+table1
+```
+
+As shown in Table 1, the sample was relatively balanced between men and women, with women making up a slightly larger proportion of the sample (52.9%). Approximately 45.2% of respondents cited career and personal interests as a major reason for not having children. Regarding educational attainment, college graduates or higher were the most represented group (60.2%), while respondents with a high school education or less were the least represented (11.7%).
+
+
+## 3.2 Results for Aim 1
+
+### 3.2.1 Two-Way Contingency Table
+
+```{r table2, echo=FALSE}
+# Table 2: Career and personal interests by gender
+# Based on Section 4.1 of CODE.R:
+# Two-way contingency table and row percentages
+table2 <- pew_cleaning4 %>%
+  select(gender_label, career_label) %>%
+  tbl_summary(
+    by = career_label,
+    label = list(gender_label ~ "Gender"),
+    statistic = all_categorical() ~ "{n} ({p}%)",
+    percent = "row",
+    digits = all_categorical() ~ c(0, 1)
+  ) %>%
+  add_overall(last = TRUE) %>%
+  bold_labels() %>%
+  as_flex_table() %>%
+  set_caption("Table 2. Career and personal interests by gender") %>%
+  add_footer_lines("Percentages are calculated within gender groups.") %>%
+  autofit() %>%
+  paginate(init = TRUE, hdr_ftr = TRUE)
+
+table2
+```
+
+As shown in Table 2, the proportion of women who cited career and personal interests as a major reason for not having children was 12.34 percentage points higher than that of men (51.0% compared to 38.7%). This observed difference suggests a potential association between gender and citing career and personal interests as a major reason for not having children.
+
+
+### 3.2.2 Pearson's Chi-Square Test
+
+All expected cell counts were greater than five, satisfying the expected cell count requirement for Pearson's chi-square test. The test yielded a chi-square statistic of 11.347 with one degree of freedom and a p-value of 0.0008. Since the p-value was less than 0.05, I rejected the null hypothesis of independence. These results suggest that there is a statistically significant association between gender and citing career and personal interests as a major reason for not having children.
+
+### 3.2.3 Simple Logistic Regression
+
+The simple logistic regression yielded an odds ratio of 1.6512, indicating that women had 65.12% higher odds of citing career and personal interests as a major reason for not having children compared with men.
+
+The 95% confidence interval is compatible with a range of odds ratios from 1.2323 to 2.2125. Since the confidence interval does not contain one and the p-value (0.0008) is less than 0.05, I rejected the null hypothesis. Women had statistically significantly higher odds of citing career and personal interests as a major reason for not having children than men.
+
+The odds ratio obtained from the simple logistic regression was identical to the odds ratio calculated directly from the contingency table. Both Pearson's chi-square test and the simple logistic regression results provide evidence of a statistically significant association between gender and citing career and personal interests as a major reason for not having children.
+
+## 3.3 Results for Aim 2
+
+### 3.3.1 Stratified Analysis
+
+```{r table3, echo=FALSE}
+# Table 3: Stratum-specific odds ratios
+# Based on Sections 5.1 and 5.2 of CODE.R:
+# Stratified contingency tables and stratum-specific odds ratios
+# Values are manually transferred from the calculated results
+# and rounded to two decimal places for presentation.
+stratified_results <- data.frame(
+  Education = c("College graduate or higher",
+                "Some college",
+                "High school or less"),
+  N = c(446, 208, 87),
+  OR = c(1.63, 1.77, 0.82),
+  CI = c("(1.12, 2.39)",
+         "(1.01, 3.11)",
+         "(0.33, 2.05)")
+)
+
+table3 <- flextable(stratified_results) %>%
+  set_header_labels(
+    Education = "Educational attainment",
+    N = "Sample size",
+    OR = "Odds ratio",
+    CI = "95% CI"
+  ) %>%
+  set_caption("Table 3. Stratum-specific odds ratios") %>%
+  add_footer_lines("Reference group: Men") %>%
+  autofit() %>%
+  paginate(init = TRUE, hdr_ftr = TRUE)
+
+table3
+```
+
+As shown in Table 3, the educational attainment group with the highest odds ratio was some college (OR = 1.77), followed by college graduate or higher (OR = 1.63). A statistically significant association was observed within both groups, as their 95% confidence intervals did not contain one. However, the association was not statistically significant among respondents with a high school education or less.
+
+This observed pattern partially aligns with my original hypothesis. Although the odds ratios were higher among respondents with greater educational attainment than among those with a high school education or less, I initially expected the college graduate or higher group to have the highest odds ratio.
+
+### 3.3.2 Cochran–Mantel–Haenszel Test
+
+The Cochran–Mantel–Haenszel test yielded a chi-square statistic of 8.4712 with one degree of freedom and a p-value of 0.0036. Since the p-value was less than 0.05, I rejected the null hypothesis. These results suggest that the statistically significant association between gender and citing career and personal interests as a major reason for not having children persists after accounting for educational attainment.
+
+### 3.3.3 Breslow–Day Test
+
+The Breslow–Day test yielded a chi-square statistic of 2.1609 with two degrees of freedom and a p-value of 0.3394. Since the p-value was greater than 0.05, I failed to reject the null hypothesis. There was insufficient statistical evidence of effect modification by educational attainment. Therefore, these findings do not provide sufficient evidence to support my original hypothesis. Given these results, it is reasonable to report a common odds ratio across educational attainment levels.
+
+### 3.3.4 Common Odds Ratio
+
+After accounting for educational attainment, the common odds ratio was 1.5522, indicating that women had 55.22% higher odds of citing career and personal interests as a major reason for not having children compared with men.
+
+The 95% confidence interval is compatible with a range of odds ratios from 1.1541 to 2.0876. Since the confidence interval does not contain one, I rejected the null hypothesis. Women had statistically significantly higher odds of citing career and personal interests as a major reason for not having children than men after accounting for educational attainment.
+
+The adjusted odds ratio (1.5522) was slightly smaller than the unadjusted odds ratio (1.6512). However, the association remained statistically significant after accounting for educational attainment.
+
+# 4. Discussion
+
+## 4.1 Main Takeaways
+
+The findings from Aim 1 suggest that women are more likely than men to cite career and personal interests as a major reason for not having children. For Aim 2, there was insufficient statistical evidence of effect modification by educational attainment. However, the association remained statistically significant after accounting for educational attainment, although the odds ratio decreased slightly.
+
+The observed pattern partially aligned with my original hypothesis. I was surprised to find that respondents with some college education had the highest odds ratio, as I initially expected this to be the college graduate or higher group. However, there was insufficient statistical evidence to support my original hypothesis.
+
+Overall, these findings highlight the importance of considering gender when exploring how career and personal interests factor into people's reasons for not having children. In particular, they raise questions about how women navigate their career aspirations alongside societal expectations surrounding motherhood.
+
+## 4.2 Limitations
+
+One major limitation of this analysis was the use of unweighted data. Since survey weights were not incorporated, the generalizability of these findings to the broader population is limited.
+
+Another limitation was the unequal sample sizes across educational attainment levels. The high school or less group contained only 87 respondents, which may have limited our statistical power to detect effect modification. Having more respondents in this category could have provided more precise estimates of the association.
+
+Lastly, recoding the outcome variable into two categories may have resulted in the loss of meaningful information. By combining respondents who cited career and personal interests as a minor reason with those who did not consider it a reason at all, we were unable to distinguish between these two perspectives in our analysis.
+
+## 4.3 Future Research Directions
+
+I believe this study could serve as a starting point for several new research questions. I would be interested in exploring financial concerns as a reason for not having children, particularly given the current economic climate. I would also like to investigate societal expectations surrounding motherhood and how these expectations have evolved over the past 50 years. Both topics connect to what initially sparked my interest in this research.
+
+From a methodological standpoint, future analyses could incorporate survey weights to improve the generalizability of the findings to the population of interest.
+
+## 4.4 Collaboration Questions
+
+1. Are there other variables that should be considered when examining the relationship between gender, career aspirations, and decisions surrounding parenthood?
+
+2. How might the physical demands of pregnancy, postpartum recovery, and the responsibilities associated with motherhood contribute to women placing greater emphasis on career and personal interests when considering parenthood?
+
+## 4.5 Project Reflection
+
+This project taught me that working with real-world data is not as straightforward as working with data in the classroom. On exams, homework assignments, and practice exercises, the questions are more direct because the focus is on understanding a particular statistical concept. However, when working with real-world data, you do not necessarily know what to expect. One of the most challenging parts of this project was determining how to appropriately recode my variables to ensure that they were suitable for the statistical methods being used.
+
+I also believe this project strengthened my understanding of hypothesis testing. Throughout the analysis, I noticed that I occasionally struggled with formulating the null and alternative hypotheses, but I became more comfortable with this process as the project progressed. If I were to complete a similar project in the future, I would spend more time exploring the dataset and developing a detailed statistical analysis plan before beginning my analysis.
+
+# 5. References and AI Disclosure Statement
+
+## 5.1 References
+
+Pew Research Center. (2024, July 25). *The experiences of U.S. adults who don't have children.* https://www.pewresearch.org/social-trends/2024/07/25/the-experiences-of-u-s-adults-who-dont-have-children/
+
+Pew Research Center. (2024). *American Trends Panel, Wave 147* [Data set]. https://www.pewresearch.org/dataset/american-trends-panel-wave-147/
+
+## 5.2 AI Disclosure Statement
+
+ChatGPT was used to assist with understanding statistical concepts, developing and organizing R code, reviewing my interpretations of statistical results, and refining the clarity and organization of my written report. I conducted the analysis in R, developed my research questions and hypotheses, interpreted the findings with guidance and feedback from ChatGPT and wrote my statistical report.
